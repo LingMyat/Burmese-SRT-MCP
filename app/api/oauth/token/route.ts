@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
 import { validateClientCredentials, issueAccessToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
+
+const JWT_SECRET = process.env.JWT_SECRET || "gemini-mcp-default-secret-change-in-prod";
 
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "POST, OPTIONS, GET",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept",
   };
 }
 
@@ -20,14 +24,17 @@ export async function OPTIONS() {
 
 /**
  * OAuth 2.0 Token Endpoint.
- * Receives Client ID and Client Secret from Gemini,
- * verifies account validity & expiration in Supabase,
- * and issues a signed Bearer Access Token.
+ * Supports both:
+ * 1. grant_type=authorization_code (with PKCE and Client Secret validation)
+ * 2. grant_type=client_credentials (direct machine-to-machine validation)
  */
 export async function POST(req: NextRequest) {
   try {
     let clientId = "";
     let clientSecret = "";
+    let grantType = "authorization_code";
+    let code = "";
+    let codeVerifier = "";
 
     const contentType = req.headers.get("content-type") || "";
 
@@ -35,37 +42,81 @@ export async function POST(req: NextRequest) {
       const json = await req.json();
       clientId = json.client_id || json.clientId || "";
       clientSecret = json.client_secret || json.clientSecret || "";
+      grantType = json.grant_type || "authorization_code";
+      code = json.code || "";
+      codeVerifier = json.code_verifier || "";
     } else if (contentType.includes("application/x-www-form-urlencoded")) {
       const formData = await req.formData();
       clientId = (formData.get("client_id") as string) || "";
       clientSecret = (formData.get("client_secret") as string) || "";
+      grantType = (formData.get("grant_type") as string) || "authorization_code";
+      code = (formData.get("code") as string) || "";
+      codeVerifier = (formData.get("code_verifier") as string) || "";
     } else {
-      // Fallback: check query parameters or basic authorization header
       const url = new URL(req.url);
       clientId = url.searchParams.get("client_id") || "";
       clientSecret = url.searchParams.get("client_secret") || "";
+      grantType = url.searchParams.get("grant_type") || "authorization_code";
+      code = url.searchParams.get("code") || "";
+      codeVerifier = url.searchParams.get("code_verifier") || "";
+    }
 
-      // Check Basic Auth header if present: Authorization: Basic base64(client_id:client_secret)
-      const authHeader = req.headers.get("authorization");
-      if (!clientId && authHeader?.startsWith("Basic ")) {
-        const decoded = Buffer.from(authHeader.substring(6), "base64").toString("utf8");
-        const [id, secret] = decoded.split(":");
-        clientId = id;
-        clientSecret = secret;
+    // Check Basic Auth header: Authorization: Basic base64(client_id:client_secret)
+    const authHeader = req.headers.get("authorization");
+    if (!clientId && authHeader?.startsWith("Basic ")) {
+      const decoded = Buffer.from(authHeader.substring(6), "base64").toString("utf8");
+      const [id, secret] = decoded.split(":");
+      clientId = id;
+      clientSecret = secret;
+    }
+
+    // -------------------------------------------------------------
+    // FLOW 1: Authorization Code Grant
+    // -------------------------------------------------------------
+    if (code) {
+      try {
+        const decodedCode = jwt.verify(code, JWT_SECRET) as any;
+        if (decodedCode.type !== "auth_code") {
+          return NextResponse.json(
+            { error: "invalid_grant", error_description: "Invalid authorization code" },
+            { status: 400, headers: corsHeaders() }
+          );
+        }
+
+        // Verify PKCE if a challenge was provided in authorize request
+        if (decodedCode.codeChallenge && codeVerifier) {
+          const calculatedChallenge = crypto
+            .createHash("sha256")
+            .update(codeVerifier)
+            .digest("base64url");
+
+          if (calculatedChallenge !== decodedCode.codeChallenge) {
+            return NextResponse.json(
+              { error: "invalid_grant", error_description: "PKCE code_verifier mismatch" },
+              { status: 400, headers: corsHeaders() }
+            );
+          }
+        }
+
+        if (!clientId) {
+          clientId = decodedCode.clientId;
+        }
+      } catch (err) {
+        return NextResponse.json(
+          { error: "invalid_grant", error_description: "Authorization code expired or invalid" },
+          { status: 400, headers: corsHeaders() }
+        );
       }
     }
 
-    if (!clientId || !clientSecret) {
+    if (!clientId) {
       return NextResponse.json(
-        {
-          error: "invalid_request",
-          error_description: "Missing client_id or client_secret",
-        },
+        { error: "invalid_request", error_description: "Missing client_id" },
         { status: 400, headers: corsHeaders() }
       );
     }
 
-    // Validate against Supabase (checks password hash, is_active, and expires_at)
+    // Validate credentials and check expiration in Supabase
     const result = await validateClientCredentials(clientId, clientSecret);
 
     if (!result.valid || !result.user) {
@@ -78,7 +129,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Issue signed JWT access token
+    // Issue signed Bearer Access Token
     const tokenInfo = issueAccessToken(result.user);
 
     return NextResponse.json(

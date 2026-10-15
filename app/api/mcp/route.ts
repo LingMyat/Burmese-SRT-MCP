@@ -15,9 +15,20 @@ const requireAuth = process.env.REQUIRE_AUTH !== "false";
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS, HEAD",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, baggage, traceparent",
+    "Access-Control-Expose-Headers": "WWW-Authenticate",
   };
+}
+
+function getPublicOrigin(req: Request): string {
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+  const host = req.headers.get("host") || "localhost:3000";
+  return `https://${host}`;
 }
 
 // Initialize MCP Server with Burmese subtitle translation tools
@@ -237,6 +248,9 @@ async function handleRequest(req: Request) {
   if (requireAuth) {
     const authHeader = req.headers.get("authorization");
 
+    const origin = getPublicOrigin(req);
+    const metadataUrl = `${origin}/.well-known/oauth-protected-resource`;
+
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return new Response(
         JSON.stringify({
@@ -248,7 +262,7 @@ async function handleRequest(req: Request) {
           headers: {
             ...corsHeaders(),
             "Content-Type": "application/json",
-            "WWW-Authenticate": 'Bearer error="invalid_token", error_description="Bearer token missing or invalid"',
+            "WWW-Authenticate": `Bearer error="invalid_token", error_description="Bearer token missing", resource_metadata="${metadataUrl}"`,
           },
         }
       );
@@ -268,7 +282,7 @@ async function handleRequest(req: Request) {
           headers: {
             ...corsHeaders(),
             "Content-Type": "application/json",
-            "WWW-Authenticate": 'Bearer error="invalid_token", error_description="Token expired or revoked"',
+            "WWW-Authenticate": `Bearer error="invalid_token", error_description="Token expired or revoked", resource_metadata="${metadataUrl}"`,
           },
         }
       );

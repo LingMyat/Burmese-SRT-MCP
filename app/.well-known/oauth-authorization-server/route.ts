@@ -25,6 +25,7 @@ export async function OPTIONS() {
 
 /**
  * RFC 8414 OAuth 2.0 Authorization Server Metadata
+ * Fully defines Authorization Code Flow with PKCE for Gemini
  */
 export async function GET(req: NextRequest) {
   const origin = getOrigin(req);
@@ -32,10 +33,12 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       issuer: origin,
+      authorization_endpoint: `${origin}/api/oauth/authorize`,
       token_endpoint: `${origin}/api/oauth/token`,
       token_endpoint_auth_methods_supported: ["client_secret_post", "client_secret_basic"],
-      grant_types_supported: ["client_credentials"],
-      response_types_supported: ["token"],
+      grant_types_supported: ["authorization_code", "client_credentials"],
+      response_types_supported: ["code"],
+      code_challenge_methods_supported: ["S256"],
       scopes_supported: ["mcp:tools"],
     },
     {
