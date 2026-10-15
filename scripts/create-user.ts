@@ -18,12 +18,11 @@ const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: { persistSession: false },
 });
 
-// Parse command line arguments: e.g. npm run create-user -- --name "Ko Aung" --days 30 --email "aung@example.com"
+// Parse command line arguments: e.g. npm run create-user -- --name "License #1" --days 30
 function parseArgs() {
   const args = process.argv.slice(2);
-  let name = "Gemini User";
+  let name: string | undefined = undefined;
   let days = 30;
-  let email: string | undefined = undefined;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--name" && args[i + 1]) {
@@ -32,22 +31,20 @@ function parseArgs() {
     } else if (args[i] === "--days" && args[i + 1]) {
       days = parseInt(args[i + 1], 10) || 30;
       i++;
-    } else if (args[i] === "--email" && args[i + 1]) {
-      email = args[i + 1];
-      i++;
     }
   }
 
-  return { name, days, email };
+  return { name, days };
 }
 
 async function main() {
-  const { name, days, email } = parseArgs();
+  const { name: providedName, days } = parseArgs();
 
   // Generate unique Client ID and Client Secret
   const randomSuffix = crypto.randomBytes(4).toString("hex");
   const clientId = `burmese_usr_${randomSuffix}`;
   const rawSecret = `sec_${crypto.randomBytes(16).toString("hex")}`;
+  const clientName = providedName || `Client_${randomSuffix}`;
 
   // Hash the secret
   const secretHash = await bcrypt.hash(rawSecret, 10);
@@ -56,32 +53,30 @@ async function main() {
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + days);
 
-  console.log(`\nCreating MCP client license for "${name}" (valid for ${days} days)...`);
+  console.log(`\nCreating MCP client license for "${clientName}" (valid for ${days} days)...`);
 
   const { data, error } = await supabase
     .from("mcp_users")
     .insert({
-      name,
-      email: email || null,
+      name: clientName,
       client_id: clientId,
       client_secret_hash: secretHash,
       expires_at: expiresAt.toISOString(),
       is_active: true,
-      notes: `Created via CLI script. Valid for ${days} days.`,
+      notes: `Created via CLI. Valid for ${days} days.`,
     })
     .select()
     .single();
 
   if (error) {
-    console.error("❌ Failed to create user in Supabase:", error.message);
+    console.error("❌ Failed to create license in Supabase:", error.message);
     process.exit(1);
   }
 
   console.log("\n=======================================================");
   console.log("🎉 CLIENT LICENSE CREATED SUCCESSFULLY!");
   console.log("=======================================================");
-  console.log(`Name:           ${name}`);
-  if (email) console.log(`Email:          ${email}`);
+  console.log(`License Name:   ${clientName}`);
   console.log(`Client ID:      ${clientId}`);
   console.log(`Client Secret:  ${rawSecret}`);
   console.log(`Expires At:     ${expiresAt.toISOString().split("T")[0]} (${days} days)`);

@@ -5,7 +5,6 @@ import { supabaseAdmin } from "./supabase";
 export interface McpUser {
   id: string;
   name: string;
-  email?: string;
   client_id: string;
   client_secret_hash: string;
   expires_at: string;

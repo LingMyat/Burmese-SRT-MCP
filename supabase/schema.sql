@@ -4,7 +4,6 @@
 CREATE TABLE IF NOT EXISTS mcp_users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
-  email TEXT,
   client_id TEXT UNIQUE NOT NULL,
   client_secret_hash TEXT NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL,

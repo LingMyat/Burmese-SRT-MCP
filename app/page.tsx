@@ -132,7 +132,7 @@ export default function HomePage() {
             fontFamily: "monospace",
           }}
         >
-          npm run create-user -- --name "Customer Name" --days 30 --email "user@example.com"
+          npm run create-user -- --name "License #1" --days 30
         </pre>
       </section>
     </main>

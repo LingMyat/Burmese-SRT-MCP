@@ -61,8 +61,8 @@ REQUIRE_AUTH=true
 Run the CLI script to generate a unique **Client ID** and **Client Secret** with an expiration period:
 
 ```bash
-# Valid for 30 days
-npm run create-user -- --name "Ko Aung" --days 30 --email "aung@example.com"
+# Valid for 30 days (name is optional)
+npm run create-user -- --name "User #1" --days 30
 ```
 
 The terminal will output:
@@ -70,8 +70,7 @@ The terminal will output:
 =======================================================
 🎉 CLIENT LICENSE CREATED SUCCESSFULLY!
 =======================================================
-Name:           Ko Aung
-Email:          aung@example.com
+License Name:   User #1
 Client ID:      burmese_usr_a1b2c3d4
 Client Secret:  sec_8f9e0a1b2c3d4e5f...
 Expires At:     2026-11-15 (30 days)
