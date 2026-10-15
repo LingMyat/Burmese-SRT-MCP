@@ -55,6 +55,7 @@ export async function GET() {
     return NextResponse.json({
       status: "success",
       message: "Successfully connected to Supabase!",
+      authMode: process.env.REQUIRE_AUTH === "false" ? "free" : "protected",
       userCount: count ?? users.length,
       users: users.map((u) => ({
         ...u,

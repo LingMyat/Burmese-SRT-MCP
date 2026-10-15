@@ -133,24 +133,38 @@ export default function HomePage() {
           marginBottom: "28px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
           <h2 style={{ margin: 0, fontSize: "1.3rem", color: "#f8fafc" }}>
             🔍 Database &amp; Environment Diagnostics
           </h2>
-          {dbStatus && (
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <span
               style={{
-                backgroundColor: dbStatus.status === "success" ? "#065f46" : "#7f1d1d",
-                color: dbStatus.status === "success" ? "#34d399" : "#f87171",
+                backgroundColor: dbStatus?.authMode === "free" ? "#0369a1" : "#312e81",
+                color: dbStatus?.authMode === "free" ? "#7dd3fc" : "#a5b4fc",
                 padding: "4px 12px",
                 borderRadius: "9999px",
                 fontSize: "0.85rem",
                 fontWeight: 700,
               }}
             >
-              {dbStatus.status === "success" ? "CONNECTED TO SUPABASE" : "CONNECTION ERROR"}
+              {dbStatus?.authMode === "free" ? "🔓 Free Access Mode (No Auth)" : "🔒 OAuth Protected Mode"}
             </span>
-          )}
+            {dbStatus && (
+              <span
+                style={{
+                  backgroundColor: dbStatus.status === "success" ? "#065f46" : "#7f1d1d",
+                  color: dbStatus.status === "success" ? "#34d399" : "#f87171",
+                  padding: "4px 12px",
+                  borderRadius: "9999px",
+                  fontSize: "0.85rem",
+                  fontWeight: 700,
+                }}
+              >
+                {dbStatus.status === "success" ? "CONNECTED TO SUPABASE" : "CONNECTION ERROR"}
+              </span>
+            )}
+          </div>
         </div>
 
         {dbStatus ? (
