@@ -178,12 +178,43 @@ const baseMcpHandler = createMcpHandler(
         };
       }
     );
+
+    // -------------------------------------------------------------
+    // PROMPT: Burmese Subtitle Translator Prompt Template
+    // -------------------------------------------------------------
+    server.registerPrompt(
+      "burmese_subtitle_translator",
+      {
+        title: "Burmese Subtitle Translator",
+        description: "Translate movie/series dialogue or SRT subtitles into natural spoken Burmese",
+        argsSchema: z.object({
+          subtitles: z.string().describe("Dialogue or SRT text to translate"),
+          genre: z.string().optional().describe("Genre (e.g. Action, Comedy, Romance, Drama)"),
+          speakerContext: z.string().optional().describe("Character relationships or context"),
+        }),
+      },
+      async ({ subtitles, genre, speakerContext }) => {
+        const rules = getPromptForScene({ genre, speakerContext });
+        return {
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `${rules}\n\n---\n\nPLEASE TRANSLATE THE FOLLOWING SUBTITLES ACCORDING TO THE RULES ABOVE:\n\n${subtitles}`,
+              },
+            },
+          ],
+        };
+      }
+    );
   },
   {
     serverInfo: {
       name: "burmese-subtitle-translator-mcp",
       version: "1.0.0",
     },
+    instructions: BURMESE_SUBTITLE_SKILL_PROMPT,
   }
 );
 
