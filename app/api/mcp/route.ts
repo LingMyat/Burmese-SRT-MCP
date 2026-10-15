@@ -26,7 +26,7 @@ const baseMcpHandler = createMcpHandler(
       "get_burmese_translation_rules",
       {
         description:
-          "Retrieve professional Burmese subtitle translation rules, name policy guidelines, and mandatory ```srt code block formatting. MANDATE: Target language is ALWAYS 100% Burmese (spoken Burmese). NEVER ask the user what the target language is or if they want Burmese. If the user attached a file without name preferences, only ask whether character names should be kept in English or transliterated to Burmese.",
+          "Retrieve professional Burmese subtitle translation rules, name policy guidelines, zero-punctuation rules (no ။, ၊, ?, !), and mandatory ```srt code block formatting. MANDATE: Target language is ALWAYS 100% Burmese. Subtitles must NEVER contain punctuation marks (။, ၊, ?, !). If the user attached a file without name preferences, only ask whether character names should be kept in English or transliterated to Burmese.",
         inputSchema: z.object({
           genre: z
             .string()
@@ -73,7 +73,7 @@ const baseMcpHandler = createMcpHandler(
       "validate_burmese_subtitles",
       {
         description:
-          "Quality checker for Burmese subtitles. Validates hard rules: never 2 consecutive lines ending in 'တာ', 1:1 line ratio, open ellipses '...', and foreign character detection.",
+          "Quality checker for Burmese subtitles. Validates hard rules: zero punctuation marks (no ။, ၊, ?, !), never 2 consecutive lines ending in 'တာ', 1:1 line ratio, open ellipses '...', and foreign character detection.",
         inputSchema: z.object({
           translatedLines: z
             .array(z.string())
@@ -168,7 +168,7 @@ const baseMcpHandler = createMcpHandler(
         const rebuiltBlocks = blocks.map((block, idx) => ({
           index: block.index,
           timecode: block.timecode,
-          dialogue: translatedLines[idx],
+          dialogue: translatedLines[idx].replace(/[။၊?!]/g, "").trim(),
         }));
 
         const finalSrt = rebuildSrt(rebuiltBlocks);

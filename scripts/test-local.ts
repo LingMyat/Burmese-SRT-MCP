@@ -13,7 +13,7 @@ const report1 = validateBurmeseSubtitles(badLines);
 console.log("Consecutive 'တာ' check passed? ->", !report1.isValid ? "✅ Correctly caught violation" : "❌ Failed to catch");
 console.log("Issues:", report1.issues.map((i) => `${i.rule}: ${i.lineText}`));
 
-// Test Case 2: Good lines adhering to finite endings
+// Test Case 2: Good lines adhering to finite endings and zero-punctuation
 const goodLines = [
   "မင်း ဘာဖြစ်နေတာလဲ",
   "ငါ အလုပ်လုပ်နေတယ်",
@@ -21,6 +21,17 @@ const goodLines = [
 ];
 const report2 = validateBurmeseSubtitles(goodLines);
 console.log("Good lines check passed? ->", report2.isValid ? "✅ Passed cleanly" : "❌ Unexpected error");
+
+// Test Case 3: Forbidden punctuation marks (။, ၊, ?, !)
+const punctuationLines = [
+  "မင်္ဂလာပါဗျာ။",
+  "ဟုတ်ကဲ့၊ အဆင်ပြေပါတယ်",
+  "နေကောင်းရဲ့လား?",
+  "အန္တရာယ်ရှိတယ်!",
+];
+const report3 = validateBurmeseSubtitles(punctuationLines);
+console.log("Forbidden punctuation check passed? ->", !report3.isValid ? "✅ Correctly caught all punctuation violations" : "❌ Failed to catch");
+console.log("Punctuation Issues caught:", report3.issues.length);
 
 console.log("\n=== 2. Testing SRT Parser & Rebuilder ===");
 const sampleSrt = `1
@@ -34,7 +45,7 @@ How have you been?`;
 const parsed = parseSrt(sampleSrt);
 console.log(`Parsed ${parsed.length} blocks successfully:`, parsed.map((p) => p.dialogue));
 
-const translated = ["မင်္ဂလာပါဗျာ!", "နေကောင်းရဲ့လား?"];
+const translated = ["မင်္ဂလာပါဗျာ", "နေကောင်းရဲ့လား"];
 const rebuilt = rebuildSrt(
   parsed.map((p, idx) => ({
     index: p.index,

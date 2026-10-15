@@ -28,6 +28,9 @@ const TA_ENDING_REGEX = /(?:တာ|နေတာ|ခဲ့တာ|လိုက်�
 // Regex to detect foreign non-Burmese characters (excluding basic punctuation and numbers)
 const FOREIGN_CHAR_REGEX = /[\u4E00-\u9FFF\u3400-\u4DBF\uAC00-\uD7AF\u0E00-\u0E7F]/;
 
+// Regex to detect forbidden subtitle punctuation marks: ၊, ။, ?, !
+const FORBIDDEN_PUNCTUATION_REGEX = /[။၊?!]/;
+
 export function validateBurmeseSubtitles(lines: string[], originalLines?: string[]): SubtitleValidationReport {
   const issues: SubtitleLintIssue[] = [];
 
@@ -79,7 +82,18 @@ export function validateBurmeseSubtitles(lines: string[], originalLines?: string
       });
     }
 
-    // 4. Multi-line sentence flow check
+    // 4. Forbidden punctuation marks check (။, ၊, ?, !)
+    if (FORBIDDEN_PUNCTUATION_REGEX.test(trimmed)) {
+      issues.push({
+        lineIndex: i + 1,
+        lineText: trimmed,
+        rule: "NO_PUNCTUATION_MARKS",
+        severity: "error",
+        suggestion: `Do not use "။", "၊", "?", or "!" in Burmese subtitles. Subtitles must be clean and unpunctuated. Use spaces instead.`,
+      });
+    }
+
+    // 5. Multi-line sentence flow check
     if (trimmed.endsWith("...") || trimmed.endsWith("…")) {
       // Line is open with ellipses - good!
       // But verify it doesn't also have finite closing particles right before ellipses

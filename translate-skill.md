@@ -73,14 +73,14 @@ For multi-episode Series or ongoing scenes in the current chat:
   * Questions: "လား", "လဲ", "တာလဲ", "ပါသလား"
 
 ### ❌ BAD (Consecutive "တာ" overuse):
-Line 1: ငါ မင်းကို စောင့်နေတာ။
-Line 2: မင်းက နောက်ကျနေတာ။
-Line 3: ငါ ဒေါသထွက်ခဲ့တာ။
+Line 1: ငါ မင်းကို စောင့်နေတာ
+Line 2: မင်းက နောက်ကျနေတာ
+Line 3: ငါ ဒေါသထွက်ခဲ့တာ
 
 ### ✅ GOOD (Natural variety):
 Line 1: ငါ မင်းကို စောင့်နေတာ...
-Line 2: မင်းက နောက်ကျနေတယ်လေ။
-Line 3: စိတ်တောင် တိုလာပြီကွာ။
+Line 2: မင်းက နောက်ကျနေတယ်လေ
+Line 3: စိတ်တောင် တိုလာပြီကွာ
 
 ---
 
@@ -91,7 +91,7 @@ Line 3: စိတ်တောင် တိုလာပြီကွာ။
   * Line 1: မင်းက တိုင်းပြည်အတွက် တာဝန်ထမ်းမယ်
   * Line 2: နိုင်ငံကို ကာကွယ်မယ်ဆိုတဲ့...
   * Line 3: ဒီလို တာဝန်ကြီးတွေ ပခုံးပေါ် ရောက်နေတော့...
-  * Line 4: ဘယ်သူက တားရဲမှာလဲ။
+  * Line 4: ဘယ်သူက တားရဲမှာလဲ
 
 ---
 
@@ -113,7 +113,25 @@ Maintain consistent tone and pronouns across the entire scene based on character
 
 ---
 
-## 9. SUBTITLE FORMAT & TAG PRESERVATION (STRICT):
+## 9. STRICT ZERO-PUNCTUATION RULE (ပုဒ်ဖြတ်ပုဒ်ရပ်များ လုံးဝ ဖြုတ်ရမည်):
+- **CRITICAL / MANDATORY: Subtitles must NEVER contain punctuation marks: "။", "၊", "?", or "!".**
+- **DO NOT USE:**
+  * Burmese double pouse / period: `။`
+  * Burmese single pouse / comma: `၊`
+  * Question marks: `?`
+  * Exclamation marks: `!`
+- Subtitle lines must be completely clean and unpunctuated. Strip all punctuation marks!
+- Use natural spacing between words instead of punctuation marks (ပုဒ်ဖြတ်ပုဒ်ရပ် မထည့်ဘဲ space သာ ခြားပေးပါ).
+- **Examples (Wrong vs Correct):**
+  * ❌ မင်း ဘာဖြစ်နေတာလဲ? -> ✅ မင်း ဘာဖြစ်နေတာလဲ
+  * ❌ စောက်ကျိုးနည်း! -> ✅ စောက်ကျိုးနည်း
+  * ❌ ငါ မင်းကို သတိပေးပြီးပြီနော်။ -> ✅ ငါ မင်းကို သတိပေးပြီးပြီနော်
+  * ❌ မဟုတ်ဘူး၊ မဖြစ်နိုင်ဘူး။ -> ✅ မဟုတ်ဘူး မဖြစ်နိုင်ဘူး
+- The **ONLY** allowed symbol is `"..."` (ellipses) for open multi-line sentence continuity.
+
+---
+
+## 10. SUBTITLE FORMAT & TAG PRESERVATION (STRICT):
 - **Strict 1:1 Line Ratio:** When translating numbered subtitle files (SRT, ASS, VTT), every input line must correspond to exactly one translated output line. Never merge or split lines.
 - **Preserve All Subtitle Tags:** Keep formatting tags completely intact: `<i>...</i>`, `<b>...</b>`, `{\an8}`, `\N`.
 - **Timecode Safety:** Never alter or drop raw SRT timestamps (`00:01:23,450 --> 00:01:25,800`).
@@ -121,7 +139,7 @@ Maintain consistent tone and pronouns across the entire scene based on character
 
 ---
 
-## 10. SUBTITLE FILE OUTPUT FORMAT (MANDATORY FOR SRT / ASS):
+## 11. SUBTITLE FILE OUTPUT FORMAT (MANDATORY FOR SRT / ASS):
 When the user uploads, attaches, or requests subtitle translation:
 - **ALWAYS OUTPUT INSIDE A FENCED CODE BLOCK:**
   Wrap the entire translated output inside a single code block tagged with the format language (```srt or ```ass).
@@ -134,7 +152,7 @@ When the user uploads, attaches, or requests subtitle translation:
 ```srt
 1
 00:01:55,673 --> 00:01:57,040
-စောက်ကျိုးနည်း!
+စောက်ကျိုးနည်း
 
 2
 00:01:57,500 --> 00:02:00,100
