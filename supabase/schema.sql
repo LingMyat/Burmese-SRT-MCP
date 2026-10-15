@@ -1,5 +1,8 @@
 -- Supabase Schema for Gemini MCP Server with OAuth & User Expirations
 
+-- Enable pgcrypto for bcrypt hashing in SQL
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- 1. Create table for MCP Clients / Users
 CREATE TABLE IF NOT EXISTS mcp_users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -36,3 +39,15 @@ ALTER TABLE mcp_usage_logs ENABLE ROW LEVEL SECURITY;
 
 -- Note: Because your Next.js API routes will use SUPABASE_SERVICE_ROLE_KEY,
 -- they bypass RLS automatically for secure server-side authentication.
+
+--------------------------------------------------------------------------------
+-- 4. Quick SQL snippet to create a new user license directly in Supabase SQL Editor:
+--------------------------------------------------------------------------------
+-- INSERT INTO mcp_users (name, client_id, client_secret_hash, expires_at)
+-- VALUES (
+--   'License #1',
+--   'burmese_usr_' || substr(md5(random()::text), 1, 8),
+--   crypt('YOUR_CLIENT_SECRET_HERE', gen_salt('bf', 10)),
+--   now() + interval '30 days'
+-- )
+-- RETURNING client_id, expires_at;
