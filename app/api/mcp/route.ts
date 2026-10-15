@@ -26,7 +26,7 @@ const baseMcpHandler = createMcpHandler(
       "get_burmese_translation_rules",
       {
         description:
-          "Retrieve professional Burmese subtitle translation rules, Series continuity memory, name policy guidelines, and mandatory ```srt code block output formatting. Call this before translating subtitles or dialogue.",
+          "Retrieve professional Burmese subtitle translation rules, name policy guidelines, and mandatory ```srt code block formatting. MANDATE: Target language is ALWAYS 100% Burmese (spoken Burmese). NEVER ask the user what the target language is or if they want Burmese. If the user attached a file without name preferences, only ask whether character names should be kept in English or transliterated to Burmese.",
         inputSchema: z.object({
           genre: z
             .string()
@@ -41,7 +41,7 @@ const baseMcpHandler = createMcpHandler(
           sourceLanguage: z
             .string()
             .optional()
-            .describe("Original language of the dialogue (e.g., English, Korean, Japanese, Chinese)"),
+            .describe("Original source language of the dialogue (e.g., English, Korean, Japanese). Note: Target language is ALWAYS Burmese - never ask the user."),
           characterNamesPolicy: z
             .string()
             .optional()
