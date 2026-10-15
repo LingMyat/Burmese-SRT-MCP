@@ -41,7 +41,7 @@ const baseMcpHandler = createMcpHandler(
       "get_burmese_translation_rules",
       {
         description:
-          "Retrieve professional Burmese subtitle and dialogue translation rules (natural spoken tone, anti-literal rules, anti-'တာ' overuse, multi-line flow, pronoun rules). Call this before translating subtitles.",
+          "Retrieve professional Burmese subtitle translation rules, style guidelines, and mandatory output formatting. Instructs Gemini to always wrap the final translated output in a complete, valid ```srt code block for 1-click copying and downloading. Call this whenever translating subtitles or dialogue.",
         inputSchema: z.object({
           genre: z
             .string()
@@ -148,7 +148,7 @@ const baseMcpHandler = createMcpHandler(
       "rebuild_translated_srt",
       {
         description:
-          "Reassembles translated Burmese dialogue lines back into a valid SRT subtitle file using the original timecodes.",
+          "Reassembles translated Burmese dialogue lines back into a valid SRT subtitle file using the original timecodes. Call this whenever translating subtitles to produce the final complete, valid SRT file.",
         inputSchema: z.object({
           originalSrt: z.string().describe("The original raw SRT content containing the timecodes"),
           translatedLines: z

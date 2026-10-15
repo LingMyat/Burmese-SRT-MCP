@@ -102,6 +102,28 @@ CRITICAL: Male speakers MUST NEVER use "ကျွန်မ" or "ရှင်". F
 ## 9. SCREEN TIMING & CONCISENESS:
 - Subtitles flash on screen for only 1.5 to 4 seconds.
 - Keep lines concise, punchy, and readable without dropping emotional impact or key plot points.
+
+---
+
+## 10. SUBTITLE FILE OUTPUT FORMAT (MANDATORY FOR SRT / ASS):
+When the user uploads, attaches, or pastes a subtitle file (SRT, ASS, VTT, etc.):
+- ALWAYS OUTPUT INSIDE A FENCED CODE BLOCK:
+  Wrap the entire translated output inside a single code block tagged with the format language (\`\`\`srt or \`\`\`ass).
+  This enables Gemini's built-in "Copy code" button so the user can copy the full file with 1 click and save it directly as a .srt file.
+- NEVER OUTPUT RAW NAKED TEXT:
+  Do not print subtitles as plain chat text. Always wrap them in a code block so timestamps and block numbers remain intact.
+- COMPLETE ALL LINES:
+  Translate and return the entire subtitle file from the first line to the last line without stopping or summarizing.
+- EXACT SRT FORMAT EXAMPLE:
+\`\`\`srt
+1
+00:01:55,673 --> 00:01:57,040
+စောက်ကျိုးနည်း!
+
+2
+00:01:57,500 --> 00:02:00,100
+ငါ မင်းဘက်မှာ ရှိတယ်လို့ ပြောပြီးသား မဟုတ်လား...
+\`\`\`
 `;
 
 export function getPromptForScene(options?: {
