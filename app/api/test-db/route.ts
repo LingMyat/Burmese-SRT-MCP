@@ -5,40 +5,50 @@ import bcrypt from "bcryptjs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const supabaseUrl = process.env.SUPABASE_URL || "";
-  const hasServiceKey = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
   const isPlaceholderUrl = supabaseUrl.includes("placeholder");
+  const isPublishableKey = serviceKey.startsWith("sb_publishable_") || serviceKey.startsWith("pk_");
 
   // 1. Check environment variables
-  if (!supabaseUrl || isPlaceholderUrl || !hasServiceKey) {
+  if (!supabaseUrl || isPlaceholderUrl || !serviceKey || serviceKey.includes("placeholder")) {
     return NextResponse.json({
       status: "error",
-      message: "Supabase environment variables are missing or set to placeholder in Vercel.",
+      message: "Supabase environment variables are missing or commented out.",
+      hint: "Make sure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are uncommented in your .env / Vercel settings.",
       details: {
-        SUPABASE_URL: supabaseUrl ? (isPlaceholderUrl ? "⚠️ Set to placeholder.supabase.co" : "✅ Set") : "❌ Missing",
-        SUPABASE_SERVICE_ROLE_KEY: hasServiceKey ? "✅ Set" : "❌ Missing",
-        JWT_SECRET: process.env.JWT_SECRET ? "✅ Set" : "⚠️ Missing (using fallback)",
+        SUPABASE_URL: supabaseUrl ? (isPlaceholderUrl ? "⚠️ Placeholder URL" : "✅ Configured") : "❌ Missing",
+        SUPABASE_SERVICE_ROLE_KEY: serviceKey ? "✅ Configured" : "❌ Missing",
       },
     });
   }
 
-  // 2. Test database query
+  // 2. Warn if using publishable key instead of service_role secret
+  if (isPublishableKey) {
+    return NextResponse.json({
+      status: "error",
+      message: "⚠️ You are using the 'Publishable / Anon' key instead of the 'service_role' secret!",
+      hint: "Because Row Level Security (RLS) is enabled, the publishable key is BLOCKED from seeing user records (it returns 0 users). Go to Supabase -> Project Settings -> API -> copy the 'service_role' secret (starts with eyJ... or sb_secret_) and paste it as SUPABASE_SERVICE_ROLE_KEY.",
+      details: {
+        KeyType: "❌ Publishable key (Blocked by RLS)",
+        RequiredKey: "service_role secret (bypasses RLS)",
+      },
+    });
+  }
+
+  // 3. Test database query
   try {
     const { data: users, error, count } = await supabaseAdmin
       .from("mcp_users")
       .select("id, name, client_id, expires_at, is_active, created_at", { count: "exact" })
       .order("created_at", { ascending: false })
-      .limit(10);
+      .limit(20);
 
     if (error) {
       return NextResponse.json({
         status: "error",
-        message: `Database connection error: ${error.message}`,
-        hint: error.hint || "Make sure you ran the SQL schema in Supabase SQL editor.",
-        details: {
-          SUPABASE_URL: "✅ Valid URL format",
-          table: "mcp_users",
-        },
+        message: `Database query error: ${error.message}`,
+        hint: error.hint || "Make sure the mcp_users table exists in your Supabase database.",
       });
     }
 
