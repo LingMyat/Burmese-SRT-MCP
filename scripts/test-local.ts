@@ -1,6 +1,5 @@
 import { validateBurmeseSubtitles } from "../lib/srt-validator";
 import { parseSrt, rebuildSrt } from "../lib/srt-parser";
-import { issueAccessToken, verifyBearerToken, McpUser } from "../lib/auth";
 
 console.log("=== 1. Testing Subtitle Validator ===");
 
@@ -45,19 +44,4 @@ const rebuilt = rebuildSrt(
 );
 console.log("Rebuilt SRT:\n" + rebuilt);
 
-console.log("\n=== 3. Testing Auth Token Logic ===");
-const mockUser: McpUser = {
-  id: "test-user-uuid",
-  name: "Ko Test",
-  client_id: "burmese_usr_test",
-  client_secret_hash: "mock_hash",
-  expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days in future
-  is_active: true,
-};
-
-const tokenResult = issueAccessToken(mockUser);
-console.log("Issued token:", tokenResult.accessToken.substring(0, 25) + "...");
-const verified = verifyBearerToken(tokenResult.accessToken);
-console.log("Verified token user id:", verified?.sub === mockUser.id ? "✅ Verified" : "❌ Failed");
-
-console.log("\n🎉 ALL LOCAL LOGIC TESTS PASSED!");
+console.log("\n🎉 ALL LOCAL OPEN-SOURCE TESTS PASSED!");

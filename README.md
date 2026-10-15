@@ -1,100 +1,62 @@
-# Burmese Subtitle Translator MCP Server for Gemini
+# Burmese Subtitle Translator MCP Server
 
-A Next.js server implementing Anthropic's **Model Context Protocol (MCP)** with **StreamableHTTP** transport, designed for **Google Gemini's Custom Connected Apps**. 
+An open-source **Model Context Protocol (MCP)** server built with **Next.js** and **StreamableHTTP**, designed for **Google Gemini Chat**.
 
-It includes **Multi-User OAuth 2.0 authentication** and **license expiration dates** managed via **Supabase**.
+Provides professional, natural spoken Burmese (`ပြောစကား`) subtitle and dialogue translation rules, Series continuity memory, anti-literal rules, anti-`တာ` overuse constraints, and subtitle file formatting.
 
 ---
 
 ## 🌟 Key Features
 
-1. **Burmese Spoken Tone Rules (`get_burmese_translation_rules`)**: Injects strict professional subtitle guidelines (natural spoken Burmese ပြောစကား, anti-literal rules, anti-robotic, multi-line flow `...`, pronoun consistency).
-2. **Automated Linter (`validate_burmese_subtitles`)**: Detects consecutive lines ending in `"တာ"`, verifies strict 1:1 line ratios, flags foreign characters, and checks open ellipses.
-3. **SRT Parsing & Reconstruction (`parse_srt_dialogue`, `rebuild_translated_srt`)**: Extracts text without corrupting timestamps, and stitches translated dialogue cleanly back into valid `.srt` files.
-4. **Multi-User OAuth 2.0 & Expiration**: Manage individual user licenses in Supabase with expiration dates (`expires_at`). Revoke or extend access anytime.
-5. **$0 LLM API Costs**: Gemini Chat itself does the translation heavy lifting; this server only supplies the rules and utilities!
+1. **Zero Configuration & 100% Free**: No database, no passwords, no tokens required. Deploy directly to Vercel and connect with 1 click.
+2. **Series Continuity Memory**: Analyzes previous chat dialogue in the conversation to maintain consistent character names, family relationships, and pronouns (`ငါ/မင်း`, `ကျွန်တော်/ခင်ဗျား`, `ကိုယ်/မောင်`) across episodes.
+3. **Pre-Translation Policy Check**: Pauses to ask user whether character names should stay in original English (`John, Sarah`) or be transliterated into Burmese (`ဂျွန်၊ ဆာရာ`).
+4. **Natural Spoken Burmese (`ပြောစကား`)**: Translates meaning and subtext without stiff, robotic, or bookish wording (`ထောက်ထောက်ကြီး မဖြစ်စေရ`). Uncensored adult language and realistic street slang.
+5. **Strict Anti-`တာ` Overuse Rule**: Enforces that no two consecutive lines end with `"တာ"`. Alternates with natural finite endings (`တယ် / နေတယ် / ခဲ့တယ် / မယ် / ပါ`).
+6. **1-Click Copy & Download**: Mandates outputting complete subtitles inside a ```` ```srt ```` code block so you can copy the full file with 1 click.
+7. **Automated Linter (`validate_burmese_subtitles`)**: Inspects translated lines for rule compliance and line-ratio integrity.
 
 ---
 
-## 🚀 Setup & Deployment Guide
+## 🚀 How to Connect in Google Gemini
 
-### Step 1: Set Up Supabase
-
-1. Go to [Supabase](https://supabase.com) and create a new project.
-2. Open the **SQL Editor** in your Supabase Dashboard.
-3. Copy and run the contents of [`supabase/schema.sql`](./supabase/schema.sql).
-4. Go to **Project Settings** -> **API**:
-   - Copy **Project URL** (`SUPABASE_URL`)
-   - Copy **service_role secret** (`SUPABASE_SERVICE_ROLE_KEY`)
-
----
-
-### Step 2: Configure Environment Variables
-
-Create `.env.local` for local testing (or set in Vercel project settings):
-
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-JWT_SECRET=super-secret-random-32-character-string
-REQUIRE_AUTH=true
-```
-
----
-
-### Step 3: Deploy to Vercel
-
-1. Push this repository to GitHub.
-2. Import the project into [Vercel](https://vercel.com).
-3. In Vercel Project Settings $\rightarrow$ **Environment Variables**, add:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `JWT_SECRET`
-   - `REQUIRE_AUTH=true`
-4. Click **Deploy**. Your MCP server will be live at:
-   `https://your-project.vercel.app/api/mcp`
-
----
-
-### Step 4: Issue a Client License to a User
-
-Run the CLI script to generate a unique **Client ID** and **Client Secret** with an expiration period:
-
-```bash
-# Valid for 30 days (name is optional)
-npm run create-user -- --name "User #1" --days 30
-```
-
-The terminal will output:
-```text
-=======================================================
-🎉 CLIENT LICENSE CREATED SUCCESSFULLY!
-=======================================================
-License Name:   User #1
-Client ID:      burmese_usr_a1b2c3d4
-Client Secret:  sec_8f9e0a1b2c3d4e5f...
-Expires At:     2026-11-15 (30 days)
-=======================================================
-```
-
----
-
-### Step 5: Connect in Google Gemini
-
-1. Open [Gemini Chat](https://gemini.google.com).
+1. Open [Google Gemini](https://gemini.google.com).
 2. Go to **Settings** $\rightarrow$ **Connected Apps** $\rightarrow$ **Custom apps** $\rightarrow$ **Add custom app**.
-3. Fill in the modal:
-   - **MCP Server URL**: `https://your-project.vercel.app/api/mcp`
-   - Click **Additional settings** (Show more):
-     - **Client ID**: `burmese_usr_a1b2c3d4`
-     - **Client secret**: `sec_8f9e0a1b2c3d4e5f...`
-4. Click **Next** / **Connect**.
+3. In **MCP Server URL**, enter:
+   ```text
+   https://burmese-srt-mcp.vercel.app/api/mcp
+   ```
+4. Leave **"Additional settings" completely blank**.
+5. Click **Next** / **Connect**.
 
 ---
 
-### Step 6: Using It in Gemini
+## 💡 How to Use
 
-In any Gemini conversation, simply say:
-> *"Translate this English SRT subtitle file into natural spoken Burmese using the translator skill."*
+In Gemini Chat, simply upload or paste an SRT/ASS subtitle file:
 
-Gemini will automatically invoke the MCP server tools, fetch the translation rules, preserve the 1:1 line ratio, avoid consecutive `"တာ"` endings, and return natural spoken Burmese!
+> *"@Burmese Subtitle Translator Mcp translate this subtitle"*
+
+Gemini will automatically invoke the MCP rules, ask for any name/relationship preferences if needed, and deliver the translated Burmese subtitle inside a copyable ```` ```srt ```` code block!
+
+---
+
+## 🛠️ Deploy Your Own Instance (Vercel)
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/your-username/gemini-mcp.git
+   cd gemini-mcp
+   npm install
+   ```
+2. Deploy to Vercel:
+   ```bash
+   vercel
+   ```
+   *(No environment variables or databases required!)*
+
+---
+
+## 📜 License
+
+MIT License. Open source and free to use.

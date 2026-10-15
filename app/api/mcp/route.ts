@@ -1,7 +1,5 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
-import { verifyBearerToken } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabase";
 import { getPromptForScene, BURMESE_SUBTITLE_SKILL_PROMPT } from "@/lib/burmese-skill";
 import { validateBurmeseSubtitles } from "@/lib/srt-validator";
 import { parseSrt, rebuildSrt } from "@/lib/srt-parser";
@@ -9,29 +7,16 @@ import { parseSrt, rebuildSrt } from "@/lib/srt-parser";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // Max duration for Vercel functions
 
-const requireAuth = process.env.REQUIRE_AUTH !== "false";
-
-// Helper for CORS preflight
+// Standard CORS headers for Open Source MCP
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS, HEAD",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, baggage, traceparent",
-    "Access-Control-Expose-Headers": "WWW-Authenticate",
   };
 }
 
-function getPublicOrigin(req: Request): string {
-  const forwardedHost = req.headers.get("x-forwarded-host");
-  const forwardedProto = req.headers.get("x-forwarded-proto") || "https";
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}`;
-  }
-  const host = req.headers.get("host") || "localhost:3000";
-  return `https://${host}`;
-}
-
-// Initialize MCP Server with Burmese subtitle translation tools
+// Initialize Open Source MCP Server with Burmese Subtitle Translation Tools
 const baseMcpHandler = createMcpHandler(
   (server) => {
     // -------------------------------------------------------------
@@ -41,26 +26,35 @@ const baseMcpHandler = createMcpHandler(
       "get_burmese_translation_rules",
       {
         description:
-          "Retrieve professional Burmese subtitle translation rules, style guidelines, and mandatory output formatting. Instructs Gemini to always wrap the final translated output in a complete, valid ```srt code block for 1-click copying and downloading. Call this whenever translating subtitles or dialogue.",
+          "Retrieve professional Burmese subtitle translation rules, Series continuity memory, name policy guidelines, and mandatory ```srt code block output formatting. Call this before translating subtitles or dialogue.",
         inputSchema: z.object({
           genre: z
             .string()
             .optional()
-            .describe("Movie or series genre (e.g., Action, Romance, Comedy, Thriller)"),
+            .describe("Movie or series genre (e.g., Action, Romance, Comedy, Thriller, Horror)"),
           speakerContext: z
             .string()
             .optional()
             .describe(
-              "Context about the characters and relationships (e.g. 'Father and son', 'Two close male friends', 'Boss and employee')"
+              "Context about the characters and relationships (e.g. 'Father and son', 'Two close friends', 'Boss and employee')"
             ),
           sourceLanguage: z
             .string()
             .optional()
             .describe("Original language of the dialogue (e.g., English, Korean, Japanese, Chinese)"),
+          characterNamesPolicy: z
+            .string()
+            .optional()
+            .describe("User preference for character names: 'keep_english' or 'burmese_transliteration'"),
         }),
       },
-      async ({ genre, speakerContext, sourceLanguage }) => {
-        const rules = getPromptForScene({ genre, speakerContext, sourceLanguage });
+      async ({ genre, speakerContext, sourceLanguage, characterNamesPolicy }) => {
+        const rules = getPromptForScene({
+          genre,
+          speakerContext,
+          sourceLanguage,
+          characterNamesPolicy,
+        });
         return {
           content: [
             {
@@ -148,7 +142,7 @@ const baseMcpHandler = createMcpHandler(
       "rebuild_translated_srt",
       {
         description:
-          "Reassembles translated Burmese dialogue lines back into a valid SRT subtitle file using the original timecodes. Call this whenever translating subtitles to produce the final complete, valid SRT file.",
+          "Reassembles translated Burmese dialogue lines back into a valid SRT subtitle file using original timecodes. Call this to produce the final complete, valid SRT file.",
         inputSchema: z.object({
           originalSrt: z.string().describe("The original raw SRT content containing the timecodes"),
           translatedLines: z
@@ -240,71 +234,14 @@ export async function OPTIONS() {
 }
 
 /**
- * Main Request Handler for GET and POST
- * Performs OAuth Bearer token validation before delegating to MCP handler.
+ * Main Request Handler for GET and POST (Open Source - Public Free Access)
  */
 async function handleRequest(req: Request) {
-  // If authentication is required, verify Bearer token
-  if (requireAuth) {
-    const authHeader = req.headers.get("authorization");
-
-    const origin = getPublicOrigin(req);
-    const metadataUrl = `${origin}/.well-known/oauth-protected-resource`;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return new Response(
-        JSON.stringify({
-          error: "unauthorized",
-          message: "Authorization required. Provide a valid Bearer token.",
-        }),
-        {
-          status: 401,
-          headers: {
-            ...corsHeaders(),
-            "Content-Type": "application/json",
-            "WWW-Authenticate": `Bearer error="invalid_token", error_description="Bearer token missing", resource_metadata="${metadataUrl}"`,
-          },
-        }
-      );
-    }
-
-    const token = authHeader.substring(7);
-    const tokenPayload = verifyBearerToken(token);
-
-    if (!tokenPayload) {
-      return new Response(
-        JSON.stringify({
-          error: "invalid_token",
-          message: "The access token is expired, invalid, or your license has ended.",
-        }),
-        {
-          status: 401,
-          headers: {
-            ...corsHeaders(),
-            "Content-Type": "application/json",
-            "WWW-Authenticate": `Bearer error="invalid_token", error_description="Token expired or revoked", resource_metadata="${metadataUrl}"`,
-          },
-        }
-      );
-    }
-
-    // Asynchronously log usage to Supabase (fire and forget)
-    Promise.resolve(
-      supabaseAdmin.from("mcp_usage_logs").insert({
-        user_id: tokenPayload.sub,
-        client_id: tokenPayload.clientId,
-        tool_name: "mcp_request",
-      })
-    ).catch(() => {});
-  }
-
-  // Pass request to MCP handler
   const response = await baseMcpHandler(req);
 
-  // Append CORS headers to response
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD");
   headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, baggage, traceparent");
 
   return new Response(response.body, {
