@@ -93,7 +93,22 @@ export function validateBurmeseSubtitles(lines: string[], originalLines?: string
       });
     }
 
-    // 5. Multi-line sentence flow check
+    // 5. Intra-block line split check (single line preservation)
+    if (originalLines && originalLines[i]) {
+      const origLineCount = originalLines[i].split("\n").filter((l) => l.trim().length > 0).length;
+      const transLineCount = rawLine.split("\n").filter((l) => l.trim().length > 0).length;
+      if (transLineCount > origLineCount) {
+        issues.push({
+          lineIndex: i + 1,
+          lineText: trimmed.replace(/\n/g, " ↵ "),
+          rule: "NO_INTRA_BLOCK_LINE_SPLIT",
+          severity: "error",
+          suggestion: `Original has ${origLineCount} line(s) but translation was split into ${transLineCount} lines. Do not split a single line into multiple lines with Enter/newline.`,
+        });
+      }
+    }
+
+    // 6. Multi-line sentence flow check
     if (trimmed.endsWith("...") || trimmed.endsWith("…")) {
       // Line is open with ellipses - good!
       // But verify it doesn't also have finite closing particles right before ellipses

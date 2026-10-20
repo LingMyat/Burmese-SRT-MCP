@@ -33,6 +33,13 @@ const report3 = validateBurmeseSubtitles(punctuationLines);
 console.log("Forbidden punctuation check passed? ->", !report3.isValid ? "✅ Correctly caught all punctuation violations" : "❌ Failed to catch");
 console.log("Punctuation Issues caught:", report3.issues.length);
 
+// Test Case 4: Line split violation (single line split into 3 lines)
+const originalSingleLine = ["Young master, forgive me for not being able to see you off"];
+const splitTranslation = ["သခင်လေး\nလိုက်မပို့နိုင်တော့တာကို\nခွင့်လွှတ်ပါ"];
+const report4 = validateBurmeseSubtitles(splitTranslation, originalSingleLine);
+console.log("Line split check passed? ->", !report4.isValid ? "✅ Correctly caught intra-block line split" : "❌ Failed to catch");
+console.log("Split issues caught:", report4.issues.map((i) => `${i.rule}: ${i.lineText}`));
+
 console.log("\n=== 2. Testing SRT Parser & Rebuilder ===");
 const sampleSrt = `1
 00:00:01,000 --> 00:00:03,500
