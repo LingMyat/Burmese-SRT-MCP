@@ -26,7 +26,7 @@ const baseMcpHandler = createMcpHandler(
       "get_burmese_translation_rules",
       {
         description:
-          "Retrieve professional Burmese subtitle translation rules, name policy guidelines, zero-punctuation rules (no ။, ၊, ?, !), and mandatory ```srt code block formatting. MANDATE: Target language is ALWAYS 100% Burmese. Subtitles must NEVER contain punctuation marks (။, ၊, ?, !). If the user attached a file without name preferences, only ask whether character names should be kept in English or transliterated to Burmese.",
+          "Retrieve professional Burmese subtitle translation rules, zero-batching mandate (translate the entire file in one single pass without stopping at block 100/200), name policy guidelines, zero-punctuation rules (no ။, ၊, ?, !), and mandatory ```srt code block formatting. MANDATE: Target language is ALWAYS 100% Burmese. Subtitles must NEVER contain punctuation marks (။, ၊, ?, !) or translator commentary notes. NEVER batch or chunk subtitles.",
         inputSchema: z.object({
           genre: z
             .string()
